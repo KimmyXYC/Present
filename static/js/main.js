@@ -220,4 +220,186 @@ function Init(feedType, feedPath, bgArr, senArr) {
         selInd.style.transition = "";
     });
 }
+(function initCialloStage() {
+    var stage = document.querySelector(".ciallo-stage");
+    var contentCon = document.querySelector(".content-container");
+    if (!stage || !contentCon) {
+        return;
+    }
+    var text = "Ciallo～(∠・ω< )⌒☆";
+    var palette = [
+        "#fb7299",
+        "#ff4d6d",
+        "#ff6b6b",
+        "#f97316",
+        "#f59e0b",
+        "#eab308",
+        "#84cc16",
+        "#22c55e",
+        "#10b981",
+        "#14b8a6",
+        "#06b6d4",
+        "#0ea5e9",
+        "#3b82f6",
+        "#6366f1",
+        "#8b5cf6",
+        "#a855f7",
+        "#d946ef",
+        "#ec4899"
+    ];
+    var laneCount = 9;
+    var speeds = [54, 62, 70, 78, 86, 94, 102, 112, 122, 134];
+    var sizes = [18, 19, 20, 21, 22, 23, 24, 19, 21, 22, 20, 23, 18, 22, 20, 24, 19, 21];
+    var runners = [];
+    var rafId = 0;
+    var lastTime = 0;
+
+    function shuffle(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = tmp;
+        }
+        return copy;
+    }
+
+    var colors = shuffle(palette);
+    for (var i = 0; i < colors.length; i++) {
+        var el = document.createElement("span");
+        el.className = "ciallo-runner";
+        el.textContent = text;
+        el.style.color = colors[i];
+        el.style.fontSize = sizes[i % sizes.length] + "px";
+        stage.appendChild(el);
+        runners.push({
+            el: el,
+            lane: i % laneCount,
+            wave: Math.floor(i / laneCount),
+            x: 0,
+            width: 0,
+            speed: speeds[i % speeds.length]
+        });
+    }
+
+    function laneMaxRight(lane, excludeRunner) {
+        var maxR = -Infinity;
+        for (var i = 0; i < runners.length; i++) {
+            var other = runners[i];
+            if (other === excludeRunner || other.lane !== lane) {
+                continue;
+            }
+            var rEdge = other.x + other.width;
+            if (rEdge > maxR) {
+                maxR = rEdge;
+            }
+        }
+        return maxR;
+    }
+
+    function resetRunners() {
+        var stageW = stage.clientWidth || 300;
+        var stageH = stage.clientHeight || 296;
+        var laneH = stageH / laneCount;
+        var laneOrder = [];
+        for (var l = 0; l < laneCount; l++) {
+            laneOrder.push(l);
+        }
+        laneOrder = shuffle(laneOrder);
+        var laneRank = {};
+        for (var k = 0; k < laneOrder.length; k++) {
+            laneRank[laneOrder[k]] = k;
+        }
+
+        var waveOffsets = [];
+        var acc = 0;
+        for (var m = 0; m < laneCount; m++) {
+            waveOffsets.push(acc);
+            acc += 8 + Math.random() * 24;
+        }
+
+        var laneSpeeds = shuffle(speeds);
+        for (var i = 0; i < runners.length; i++) {
+            var r = runners[i];
+            var elH = r.el.offsetHeight || 24;
+            var elW = r.el.offsetWidth || 200;
+            var baseTop = r.lane * laneH + (laneH - elH) / 2;
+            var jitter = (Math.random() - 0.5) * Math.min(6, Math.max(0, laneH - elH));
+            var top = Math.max(1, Math.min(stageH - elH - 1, baseTop + jitter));
+
+            r.width = elW;
+            r.speed = laneSpeeds[r.lane % laneSpeeds.length] + (Math.random() - 0.5) * 10;
+            var baseStart = stageW + waveOffsets[laneRank[r.lane]];
+            if (r.wave === 0) {
+                r.x = baseStart;
+            } else {
+                r.x = baseStart + elW + 22 + Math.random() * 75;
+            }
+            r.el.style.top = top.toFixed(1) + "px";
+            r.el.style.transform = "translate3d(" + r.x.toFixed(2) + "px, 0, 0)";
+        }
+    }
+
+    function tick(now) {
+        if (!lastTime) {
+            lastTime = now;
+        }
+        var dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        var stageW = stage.clientWidth || 300;
+
+        for (var i = 0; i < runners.length; i++) {
+            var r = runners[i];
+            r.x -= r.speed * dt;
+            if (r.x < -r.width - 8) {
+                r.width = r.el.offsetWidth || r.width;
+                var rightmost = laneMaxRight(r.lane, r);
+                var safeStart = Math.max(stageW, rightmost + 16);
+                r.x = safeStart + Math.random() * 60;
+                r.speed = 54 + Math.random() * 80;
+            }
+            r.el.style.transform = "translate3d(" + r.x.toFixed(2) + "px, 0, 0)";
+        }
+        rafId = window.requestAnimationFrame(tick);
+    }
+
+    function start() {
+        stop();
+        resetRunners();
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(tick);
+    }
+
+    function stop() {
+        if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+        }
+    }
+
+    function syncWithTab() {
+        if (contentCon.getAttribute("data-selection") === "3") {
+            start();
+        } else {
+            stop();
+        }
+    }
+
+    if (window.MutationObserver) {
+        var observer = new MutationObserver(syncWithTab);
+        observer.observe(contentCon, {
+            attributes: true,
+            attributeFilter: ["data-selection"]
+        });
+    }
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+            for (var i = 0; i < runners.length; i++) {
+                runners[i].width = runners[i].el.offsetWidth || runners[i].width;
+            }
+        });
+    }
+    syncWithTab();
+})();
 console.log("\n %c Present %c By Zapic \n\n", "color: #fff; background: #fb7299; padding:5px 0;", "background: #efefef; padding:5px 0;");
