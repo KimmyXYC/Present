@@ -229,17 +229,9 @@ body.locked, .content-container, .self-wrapper, .article-title {
 }
 
 @font-face {
-    font-family: "CialloPacifico";
-    src: url("../font/ciallo-pacifico.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "CialloYozai";
-    src: url("../font/ciallo-yozai.woff2") format("woff2");
-    font-weight: 500;
+    font-family: "CialloMiSans";
+    src: url("../font/ciallo-misans.woff2") format("woff2");
+    font-weight: 600;
     font-style: normal;
     font-display: swap;
 }
@@ -257,8 +249,8 @@ body.locked, .content-container, .self-wrapper, .article-title {
     left: 0;
     top: 0;
     white-space: nowrap;
-    font-family: "CialloPacifico", "CialloYozai", "Google Sans", sans-serif;
-    font-weight: 400;
+    font-family: "CialloMiSans", "MiSans", "Google Sans", sans-serif;
+    font-weight: 600;
     line-height: 1.15;
     user-select: none;
     -ms-user-select: none;
